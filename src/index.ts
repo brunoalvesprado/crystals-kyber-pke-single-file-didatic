@@ -464,7 +464,6 @@ function crystalsKyber_encrypt(msg: Polynomial, pKey:CrystalsKyberPublicKey):Enc
     logger.debug('msg', msg);
     logger.debug('msgScaled', msgScaled);
 
-    //PAR DE VALORES QUE COMPÕEM A MENSAGEM CRIPTOGRAFADA
     const u = addMatrices(multiplyMatrices(transposeMatrix(pKey.A), encrypt_r, q, modulusPolynomial), e1, q, modulusPolynomial);
     const v = addMatrices(addMatrices(multiplyMatrices(transposeMatrix(pKey.t), encrypt_r, q, modulusPolynomial), e2, q, modulusPolynomial), matrixMsgScaled, q, modulusPolynomial);
 
@@ -543,6 +542,18 @@ function crystalsKyber_decryptMessage(encryptedMsg:EncryptedBlock[], sKey:Crysta
 function separatorLine() {
     logger.info('------------------------------------------------------------------------------------------------------');
 }
+
+function formatEncryptedMessage(encryptedMsg: EncryptedBlock[]): string {
+    return encryptedMsg.map(({u, v}, index) => {
+        const readableBlock = {
+            u: u.map(row => row.map(polynomial => polynomial.coefficients)),
+            v: v.map(row => row.map(polynomial => polynomial.coefficients)),
+        };
+
+        return `Block ${index + 1}: ${JSON.stringify(readableBlock)}`;
+    }).join('\n');
+}
+
 const logger = new Logger(DebugLevel.INFO);
 
 // Generate Alice and Bob keys.
@@ -552,11 +563,11 @@ let {pKey:Bob_pKey, sKey:Bob_sKey} = crystalsKyber_generateKeys();
 separatorLine();
 
 // Alice -> Bob
-let msgAlice = "Hey Bob, Alice here, how are you?";
+let msgAlice = "Hey Bob, Alice here," + String.fromCharCode(13) + String.fromCharCode(10) + " how are you? 🙂";
 
 logger.info('Alice writes:', msgAlice);
 let ctMsgAlice = crystalsKyber_encryptMessage(msgAlice, Bob_pKey);
-logger.info('Eve reads:', ctMsgAlice);
+logger.info('Eve reads (encrypted data):\n' + formatEncryptedMessage(ctMsgAlice));
 let decryptedMsgAlice = crystalsKyber_decryptMessage(ctMsgAlice, Bob_sKey);
 logger.info('Bob reads:', decryptedMsgAlice);
 logger.info('MATCH:', decryptedMsgAlice === msgAlice);
@@ -568,7 +579,7 @@ let msgBob = "Yes Alice, this is Bob, I'm fine, how are you too?";
 
 logger.info('Bob writes:', msgBob);
 let ctMsgBob = crystalsKyber_encryptMessage(msgBob, Alice_pKey);
-logger.info('Eve reads:', ctMsgBob);
+logger.info('Eve reads (encrypted data):\n' + formatEncryptedMessage(ctMsgBob));
 let decryptedMsgBob = crystalsKyber_decryptMessage(ctMsgBob, Alice_sKey);
 logger.info('Alice reads:', decryptedMsgBob);
 logger.info('MATCH:', decryptedMsgBob === msgBob);
